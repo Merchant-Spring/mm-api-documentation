@@ -14103,7 +14103,7 @@
                 ]
               },
               "lateShipmentRate10Day": {
-                "description": "Amazon only. Late shipment rate over the shorter, roughly 10-day window that Amazon reports alongside the 30-day `lateShipmentRate`. Value is null when Amazon does not report a separate short window for the store.",
+                "description": "Late shipment rate over the shorter, roughly 10-day window that Amazon reports alongside the 30-day `lateShipmentRate`. Value is null when Amazon does not report a separate short window for the store.",
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/SellerHealthRateMetric"
@@ -14119,7 +14119,7 @@
                 ]
               },
               "invoiceDefectCount": {
-                "description": "Amazon only. Invoice defects counted in `invoiceDefectRate`, over the same window. Each of the three counts has its own `status`. Value is null when Amazon reports no data.",
+                "description": "Invoice defects counted in `invoiceDefectRate`, over the same window. Each of the three counts has its own `status`. Value is null when Amazon reports no data.",
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/SellerHealthNumberMetric"
@@ -14127,7 +14127,7 @@
                 ]
               },
               "missingInvoiceCount": {
-                "description": "Amazon only. Missing invoices counted in `invoiceDefectRate`, over the same window.",
+                "description": "Missing invoices counted in `invoiceDefectRate`, over the same window.",
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/SellerHealthNumberMetric"
@@ -14135,7 +14135,7 @@
                 ]
               },
               "lateInvoiceCount": {
-                "description": "Amazon only. Late invoices counted in `invoiceDefectRate`, over the same window.",
+                "description": "Late invoices counted in `invoiceDefectRate`, over the same window.",
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/SellerHealthNumberMetric"
@@ -14143,7 +14143,7 @@
                 ]
               },
               "onTimeDeliveryRate": {
-                "description": "On-time delivery rate. For Amazon this is the legacy order-based metric and is deprecated. Prefer unitOnTimeDeliveryRate, which matches Seller Central, and fall back to this field when unitOnTimeDeliveryRate is null.",
+                "description": "On-time delivery rate. This is the legacy order-based metric and is deprecated. Prefer unitOnTimeDeliveryRate, which matches Seller Central, and fall back to this field when unitOnTimeDeliveryRate is null.",
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/SellerHealthRateMetric"
@@ -14151,7 +14151,7 @@
                 ]
               },
               "unitOnTimeDeliveryRate": {
-                "description": "Amazon only. Unit-based on-time delivery rate over a 14-day window, as shown in Seller Central. Value is null when Amazon does not report it for the store.",
+                "description": "Unit-based on-time delivery rate over a 14-day window, as shown in Seller Central. Value is null when Amazon does not report it for the store.",
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/SellerHealthRateMetric"
@@ -14318,7 +14318,7 @@
                 ]
               },
               "documentRequests": {
-                "description": "Amazon document requests. `value` is null when Amazon reports no data.",
+                "description": "Document requests. `value` is null when Amazon reports no data.",
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/SellerHealthNumberMetric"
