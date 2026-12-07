@@ -5479,6 +5479,12 @@
                       "countryCode": "USA",
                       "metrics": {
                         "accountHealth": {
+                          "accountStatus": {
+                            "value": "GOOD",
+                            "status": "GOOD",
+                            "target": null,
+                            "window": null
+                          },
                           "accountHealthRating": {
                             "value": 250,
                             "status": "GOOD",
@@ -5528,6 +5534,20 @@
                             "numerator": 3,
                             "denominator": 250
                           },
+                          "lateShipmentRate10Day": {
+                            "value": 0.0125,
+                            "status": "GOOD",
+                            "target": {
+                              "value": 0.04,
+                              "condition": "LESS_THAN"
+                            },
+                            "window": {
+                              "start": "2026-10-09T07:00:00Z",
+                              "end": "2026-10-19T06:59:59Z"
+                            },
+                            "numerator": 1,
+                            "denominator": 80
+                          },
                           "invoiceDefectRate": {
                             "value": 0,
                             "status": "GOOD",
@@ -5542,6 +5562,33 @@
                             "numerator": 0,
                             "denominator": 120
                           },
+                          "invoiceDefectCount": {
+                            "value": 0,
+                            "status": "GOOD",
+                            "target": null,
+                            "window": {
+                              "start": "2026-10-12T07:00:00Z",
+                              "end": "2026-10-19T06:59:59Z"
+                            }
+                          },
+                          "missingInvoiceCount": {
+                            "value": 0,
+                            "status": "GOOD",
+                            "target": null,
+                            "window": {
+                              "start": "2026-10-12T07:00:00Z",
+                              "end": "2026-10-19T06:59:59Z"
+                            }
+                          },
+                          "lateInvoiceCount": {
+                            "value": 0,
+                            "status": "GOOD",
+                            "target": null,
+                            "window": {
+                              "start": "2026-10-12T07:00:00Z",
+                              "end": "2026-10-19T06:59:59Z"
+                            }
+                          },
                           "onTimeDeliveryRate": {
                             "value": 0.952,
                             "status": "GOOD",
@@ -5555,6 +5602,20 @@
                             },
                             "numerator": 238,
                             "denominator": 250
+                          },
+                          "unitOnTimeDeliveryRate": {
+                            "value": 0.94,
+                            "status": "GOOD",
+                            "target": {
+                              "value": 0.9,
+                              "condition": "GREATER_THAN"
+                            },
+                            "window": {
+                              "start": "2026-10-05T07:00:00Z",
+                              "end": "2026-10-19T06:59:59Z"
+                            },
+                            "numerator": 470,
+                            "denominator": 500
                           },
                           "validTrackingRate": {
                             "value": 0.996,
@@ -5604,19 +5665,28 @@
                             "value": 0,
                             "status": "GOOD",
                             "target": null,
-                            "window": null
+                            "window": {
+                              "start": "2026-08-20T07:00:00Z",
+                              "end": "2026-10-19T06:59:59Z"
+                            }
                           },
                           "chargebacksCount": {
                             "value": 0,
                             "status": "GOOD",
                             "target": null,
-                            "window": null
+                            "window": {
+                              "start": "2026-08-20T07:00:00Z",
+                              "end": "2026-10-19T06:59:59Z"
+                            }
                           },
                           "azClaimsCount": {
                             "value": 0,
                             "status": "GOOD",
                             "target": null,
-                            "window": null
+                            "window": {
+                              "start": "2026-08-20T07:00:00Z",
+                              "end": "2026-10-19T06:59:59Z"
+                            }
                           }
                         },
                         "customerServiceFba": {
@@ -5638,19 +5708,28 @@
                             "value": 1,
                             "status": "GOOD",
                             "target": null,
-                            "window": null
+                            "window": {
+                              "start": "2026-08-20T07:00:00Z",
+                              "end": "2026-10-19T06:59:59Z"
+                            }
                           },
                           "chargebacksCount": {
                             "value": 0,
                             "status": "GOOD",
                             "target": null,
-                            "window": null
+                            "window": {
+                              "start": "2026-08-20T07:00:00Z",
+                              "end": "2026-10-19T06:59:59Z"
+                            }
                           },
                           "azClaimsCount": {
                             "value": 0,
                             "status": "GOOD",
                             "target": null,
-                            "window": null
+                            "window": {
+                              "start": "2026-08-20T07:00:00Z",
+                              "end": "2026-10-19T06:59:59Z"
+                            }
                           }
                         },
                         "policyCompliance": {
@@ -5739,6 +5818,18 @@
                             }
                           },
                           "otherPolicyViolations": {
+                            "value": 0,
+                            "status": "GOOD",
+                            "target": {
+                              "value": 0,
+                              "condition": "EQUALS"
+                            },
+                            "window": {
+                              "start": "2026-04-22T07:00:00Z",
+                              "end": "2026-10-19T06:59:59Z"
+                            }
+                          },
+                          "documentRequests": {
                             "value": 0,
                             "status": "GOOD",
                             "target": {
@@ -13950,6 +14041,14 @@
           "accountHealth": {
             "type": "object",
             "properties": {
+              "accountStatus": {
+                "description": "Overall account status as assessed by MerchantSpring: GOOD, AT_RISK or POOR. Deactivated accounts are reported as POOR. `value` and `status` carry the same value. null when Amazon reports no status.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SellerHealthLevelMetric"
+                  }
+                ]
+              },
               "accountHealthRating": {
                 "description": "Amazon Account Health Rating score. `value` is null when no score is provided. `status` is GOOD, AT_RISK, CRITICAL, NOT_ELIGIBLE, or null when not reported.",
                 "allOf": [
@@ -14003,6 +14102,14 @@
                   }
                 ]
               },
+              "lateShipmentRate10Day": {
+                "description": "Late shipment rate over the shorter, roughly 10-day window that Amazon reports alongside the 30-day `lateShipmentRate`. Value is null when Amazon does not report a separate short window for the store.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SellerHealthRateMetric"
+                  }
+                ]
+              },
               "invoiceDefectRate": {
                 "description": "Invoice defect rate.",
                 "allOf": [
@@ -14011,8 +14118,40 @@
                   }
                 ]
               },
+              "invoiceDefectCount": {
+                "description": "Invoice defects counted in `invoiceDefectRate`, over the same window. Each of the three counts has its own `status`. Value is null when Amazon reports no data.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SellerHealthNumberMetric"
+                  }
+                ]
+              },
+              "missingInvoiceCount": {
+                "description": "Missing invoices counted in `invoiceDefectRate`, over the same window.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SellerHealthNumberMetric"
+                  }
+                ]
+              },
+              "lateInvoiceCount": {
+                "description": "Late invoices counted in `invoiceDefectRate`, over the same window.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SellerHealthNumberMetric"
+                  }
+                ]
+              },
               "onTimeDeliveryRate": {
-                "description": "On-time delivery rate.",
+                "description": "On-time delivery rate. This is the legacy order-based metric and is deprecated. Prefer unitOnTimeDeliveryRate, which matches Seller Central, and fall back to this field when unitOnTimeDeliveryRate is null.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SellerHealthRateMetric"
+                  }
+                ]
+              },
+              "unitOnTimeDeliveryRate": {
+                "description": "Unit-based on-time delivery rate over a 14-day window, as shown in Seller Central. Value is null when Amazon does not report it for the store.",
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/SellerHealthRateMetric"
@@ -14172,6 +14311,14 @@
               },
               "otherPolicyViolations": {
                 "description": "Other policy violations.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SellerHealthNumberMetric"
+                  }
+                ]
+              },
+              "documentRequests": {
+                "description": "Document requests. `value` is null when Amazon reports no data.",
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/SellerHealthNumberMetric"
