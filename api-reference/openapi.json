@@ -1129,6 +1129,112 @@
         ]
       }
     },
+    "/vendor/purchaseOrders": {
+      "get": {
+        "tags": ["vendor"],
+        "summary": "Retrieve purchase orders and their line items for an Amazon Vendor channel",
+        "description": "Vendor only. Returns one record per purchase order with its line items nested under unitDetails, matching the purchase order table and pop-up in the app. Purchase orders are filtered by the date they were received (fromDate inclusive, toDate exclusive). Supply poNumber to fetch a single purchase order. The date range must not exceed 31 calendar days in the request timezone (UTC if no timezone is given). Page size defaults to 20 and is capped at 50 (records carry their line items). Uses zero-based page indexing.",
+        "operationId": "getPurchaseOrders",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "query",
+            "description": "Channel (store) ID. Must be an Amazon Vendor channel.",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "merchantId",
+            "in": "query",
+            "description": "Merchant ID that owns the channel. URL-encode values containing spaces or '@'.",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "description": "Start of the date range as Unix epoch seconds. Purchase orders received on or after this time are returned.",
+            "required": true,
+            "schema": { "type": "integer" }
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "description": "End of the date range as Unix epoch seconds. Purchase orders received before this time are returned. The range from fromDate must not exceed 31 calendar days in the request timezone.",
+            "required": true,
+            "schema": { "type": "integer" }
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "description": "IANA timezone string, for example Australia/Sydney, used to count the days in the date range (default UTC).",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "poNumber",
+            "in": "query",
+            "description": "When supplied, returns only the purchase order with this exact number.",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "description": "Zero-based page index (default 0).",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 0, "default": 0 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "Number of purchase orders per page (default 20, max 50).",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "headers": { "Access-Control-Allow-Origin": { "schema": { "type": "string" } } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/GetPurchaseOrdersResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+                "examples": {
+                  "invalidChannel": {
+                    "summary": "channelId / merchantId not found or not accessible",
+                    "value": { "status": "error", "error": "Invalid channelId / merchantId" }
+                  },
+                  "notVendorChannel": {
+                    "summary": "Channel exists but is not an Amazon Vendor channel",
+                    "value": {
+                      "status": "error",
+                      "error": "This endpoint is only supported for vendor channels"
+                    }
+                  },
+                  "dateRangeTooLong": {
+                    "summary": "Date range exceeds the 31-day maximum",
+                    "value": {
+                      "status": "error",
+                      "error": "toDate and fromDate must be no greater than 31 days apart"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [{ "api_key": [] }]
+      }
+    },
     "/targets": {
       "get": {
         "tags": ["targets"],
@@ -15288,6 +15394,83 @@
           "pagination",
           "meta"
         ]
+      },
+      "PurchaseOrderLineItem": {
+        "type": "object",
+        "description": "One SKU on a purchase order, as shown in the purchase order pop-up.",
+        "properties": {
+          "title": { "type": "string" },
+          "imageUrl": { "type": "string" },
+          "isFulfilledByAmazon": { "type": "boolean" },
+          "linkUrl": { "type": "string" },
+          "asin": { "type": "string" },
+          "vpi": { "type": "string", "description": "Vendor product identifier" },
+          "submittedUnits": { "type": "integer" },
+          "quantity": { "type": "integer", "description": "Units (accepted)" },
+          "cancelledUnits": { "type": "integer" },
+          "receivedUnits": { "type": "integer" },
+          "listPrice": { "type": "number" },
+          "netCost": { "type": "number" },
+          "poValue": { "type": "number" }
+        }
+      },
+      "PurchaseOrder": {
+        "type": "object",
+        "description": "One purchase order with its line items nested under unitDetails.",
+        "properties": {
+          "dateReceived": { "type": "string", "format": "date-time" },
+          "shipBy": { "type": "string", "format": "date-time" },
+          "handOffStart": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Vendor Central hand-off start (FBA only)"
+          },
+          "deliverBy": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Vendor Central hand-off end (FBA only)"
+          },
+          "purchaseOrder": { "type": "string", "description": "Purchase order number" },
+          "submittedUnits": { "type": "integer" },
+          "units": { "type": "integer", "description": "Units (accepted)" },
+          "cancelledUnits": { "type": "integer" },
+          "rejectedUnits": { "type": "integer" },
+          "receivedUnits": { "type": "integer" },
+          "confirmationRate": { "type": "number", "description": "Percentage" },
+          "receiptRate": { "type": "number", "description": "Percentage" },
+          "uniqueSkus": { "type": "integer" },
+          "poValue": { "type": "number" },
+          "currency": {
+            "type": "string",
+            "description": "Currency of poValue and the line item prices"
+          },
+          "status": { "type": "string", "example": "ACKNOWLEDGED" },
+          "fulfillmentChannel": { "type": "string", "example": "AMAZON" },
+          "unitDetails": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PurchaseOrderLineItem" }
+          }
+        }
+      },
+      "GetPurchaseOrdersResponse": {
+        "type": "object",
+        "properties": {
+          "data": { "type": "array", "items": { "$ref": "#/components/schemas/PurchaseOrder" } },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "pageIndex": { "type": "integer", "description": "Zero-based page index" },
+              "pageSize": {
+                "type": "integer",
+                "description": "Number of purchase orders per page"
+              },
+              "count": {
+                "type": "integer",
+                "description": "Total purchase orders matching the filter"
+              }
+            }
+          }
+        }
       }
     },
     "securitySchemes": {
