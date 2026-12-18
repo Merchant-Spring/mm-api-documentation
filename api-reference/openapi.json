@@ -1133,7 +1133,7 @@
       "get": {
         "tags": ["vendor"],
         "summary": "Retrieve purchase orders and their line items for an Amazon Vendor channel",
-        "description": "Vendor only. Returns one record per purchase order with its line items nested under unitDetails, matching the purchase order table and pop-up in the app. Purchase orders are filtered by the date they were received (fromDate inclusive, toDate exclusive). Supply poNumber to fetch a single purchase order. The date range must not exceed 31 calendar days in the request timezone (UTC if no timezone is given). Page size defaults to 20 and is capped at 50 (records carry their line items). Uses zero-based page indexing.",
+        "description": "Vendor only. Returns one record per purchase order with its line items nested under unitDetails. Purchase orders are filtered by the date they were received (fromDate inclusive, toDate exclusive). Supply poNumber to fetch a single purchase order. Page size defaults to 20; a pageSize over 50 returns a 400. Uses zero-based page indexing.",
         "operationId": "getPurchaseOrders",
         "parameters": [
           {
@@ -1160,16 +1160,9 @@
           {
             "name": "toDate",
             "in": "query",
-            "description": "End of the date range as Unix epoch seconds. Purchase orders received before this time are returned. The range from fromDate must not exceed 31 calendar days in the request timezone.",
+            "description": "End of the date range as Unix epoch seconds. Purchase orders received before this time are returned.",
             "required": true,
             "schema": { "type": "integer" }
-          },
-          {
-            "name": "timezone",
-            "in": "query",
-            "description": "IANA timezone string, for example Australia/Sydney, used to count the days in the date range (default UTC).",
-            "required": false,
-            "schema": { "type": "string" }
           },
           {
             "name": "poNumber",
@@ -1188,7 +1181,7 @@
           {
             "name": "pageSize",
             "in": "query",
-            "description": "Number of purchase orders per page (default 20, max 50).",
+            "description": "Number of purchase orders per page (default 20). Values above 50 return a 400.",
             "required": false,
             "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
           }
@@ -1220,12 +1213,9 @@
                       "error": "This endpoint is only supported for vendor channels"
                     }
                   },
-                  "dateRangeTooLong": {
-                    "summary": "Date range exceeds the 31-day maximum",
-                    "value": {
-                      "status": "error",
-                      "error": "toDate and fromDate must be no greater than 31 days apart"
-                    }
+                  "pageSizeTooLarge": {
+                    "summary": "pageSize is over the maximum of 50",
+                    "value": { "status": "error", "error": "pageSize must be at most 50" }
                   }
                 }
               }
@@ -2840,8 +2830,34 @@
             }
           },
           "400": {
-            "description": "Invalid input",
-            "content": {}
+            "description": "Invalid input. The body is JSON with an error message; a currency that is not a supported currency code is rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "unsupportedCurrency": {
+                    "summary": "currency is not a supported currency code",
+                    "value": {
+                      "error": "currency is not a supported currency code"
+                    }
+                  },
+                  "badCurrencyFormat": {
+                    "summary": "currency is not 3 letters",
+                    "value": {
+                      "error": "currency must be a 3-letter currency code"
+                    }
+                  },
+                  "dateOrder": {
+                    "summary": "toDate is before fromDate",
+                    "value": {
+                      "error": "toDate must not be before fromDate"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -11774,6 +11790,12 @@
                 "description": "Zero-based page index for pagination",
                 "minimum": 0,
                 "example": 0
+              },
+              "currency": {
+                "type": "string",
+                "description": "3-letter ISO currency code to return monetary values in (sales, avOrderValue, forecastTarget, adspendLimit, budgetTarget). Defaults to USD. Values for both the current and the prior period are converted at today's exchange rate, not the rate in effect during each period. This matches the app's cross-channel views.",
+                "pattern": "^[A-Za-z]{3}$",
+                "example": "GBP"
               }
             }
           }
@@ -11817,7 +11839,7 @@
                 },
                 "currency": {
                   "type": "string",
-                  "description": "Currency code (e.g., USD)"
+                  "description": "Currency code the monetary values are returned in: the requested currency, or USD by default"
                 },
                 "salesSplit": {
                   "type": "number",
@@ -15397,7 +15419,7 @@
       },
       "PurchaseOrderLineItem": {
         "type": "object",
-        "description": "One SKU on a purchase order, as shown in the purchase order pop-up.",
+        "description": "One SKU (line item) on a purchase order.",
         "properties": {
           "title": { "type": "string" },
           "imageUrl": { "type": "string" },
@@ -15408,10 +15430,18 @@
           "submittedUnits": { "type": "integer" },
           "quantity": { "type": "integer", "description": "Units (accepted)" },
           "cancelledUnits": { "type": "integer" },
+          "rejectedUnits": { "type": "integer", "description": "Only returned when available." },
           "receivedUnits": { "type": "integer" },
-          "listPrice": { "type": "number" },
-          "netCost": { "type": "number" },
-          "poValue": { "type": "number" }
+          "listPrice": { "type": "number", "description": "Rounded to 2 decimal places." },
+          "netCost": { "type": "number", "description": "Rounded to 2 decimal places." },
+          "poValue": {
+            "type": "number",
+            "description": "Rounded to 2 decimal places. 0 when isCancelled is true."
+          },
+          "isCancelled": {
+            "type": "boolean",
+            "description": "True when this line is cancelled, which is why poValue is 0 while units are still shown. Only returned when available."
+          }
         }
       },
       "PurchaseOrder": {
@@ -15439,7 +15469,12 @@
           "confirmationRate": { "type": "number", "description": "Percentage" },
           "receiptRate": { "type": "number", "description": "Percentage" },
           "uniqueSkus": { "type": "integer" },
-          "poValue": { "type": "number" },
+          "cases": { "type": "integer", "description": "Only returned when available." },
+          "isCancelled": {
+            "type": "boolean",
+            "description": "True when the purchase order is cancelled. Only returned when available."
+          },
+          "poValue": { "type": "number", "description": "Rounded to 2 decimal places." },
           "currency": {
             "type": "string",
             "description": "Currency of poValue and the line item prices"
