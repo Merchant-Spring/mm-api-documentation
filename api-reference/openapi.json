@@ -1129,6 +1129,102 @@
         ]
       }
     },
+    "/vendor/purchaseOrders": {
+      "get": {
+        "tags": ["vendor"],
+        "summary": "Retrieve purchase orders and their line items for an Amazon Vendor channel",
+        "description": "Vendor only. Returns one record per purchase order with its line items nested under unitDetails. Purchase orders are filtered by the date they were received (fromDate inclusive, toDate exclusive). Supply poNumber to fetch a single purchase order. Page size defaults to 20; a pageSize over 50 returns a 400. Uses zero-based page indexing.",
+        "operationId": "getPurchaseOrders",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "query",
+            "description": "Channel (store) ID. Must be an Amazon Vendor channel.",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "merchantId",
+            "in": "query",
+            "description": "Merchant ID that owns the channel. URL-encode values containing spaces or '@'.",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "description": "Start of the date range as Unix epoch seconds. Purchase orders received on or after this time are returned.",
+            "required": true,
+            "schema": { "type": "integer" }
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "description": "End of the date range as Unix epoch seconds. Purchase orders received before this time are returned.",
+            "required": true,
+            "schema": { "type": "integer" }
+          },
+          {
+            "name": "poNumber",
+            "in": "query",
+            "description": "When supplied, returns only the purchase order with this exact number.",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "description": "Zero-based page index (default 0).",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 0, "default": 0 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "Number of purchase orders per page (default 20). Values above 50 return a 400.",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "headers": { "Access-Control-Allow-Origin": { "schema": { "type": "string" } } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/GetPurchaseOrdersResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+                "examples": {
+                  "invalidChannel": {
+                    "summary": "channelId / merchantId not found or not accessible",
+                    "value": { "status": "error", "error": "Invalid channelId / merchantId" }
+                  },
+                  "notVendorChannel": {
+                    "summary": "Channel exists but is not an Amazon Vendor channel",
+                    "value": {
+                      "status": "error",
+                      "error": "This endpoint is only supported for vendor channels"
+                    }
+                  },
+                  "pageSizeTooLarge": {
+                    "summary": "pageSize is over the maximum of 50",
+                    "value": { "status": "error", "error": "pageSize must be at most 50" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [{ "api_key": [] }]
+      }
+    },
     "/targets": {
       "get": {
         "tags": ["targets"],
@@ -2734,8 +2830,34 @@
             }
           },
           "400": {
-            "description": "Invalid input",
-            "content": {}
+            "description": "Invalid input. The body is JSON with an error message; a currency that is not a supported currency code is rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "unsupportedCurrency": {
+                    "summary": "currency is not a supported currency code",
+                    "value": {
+                      "error": "currency is not a supported currency code"
+                    }
+                  },
+                  "badCurrencyFormat": {
+                    "summary": "currency is not 3 letters",
+                    "value": {
+                      "error": "currency must be a 3-letter currency code"
+                    }
+                  },
+                  "dateOrder": {
+                    "summary": "toDate is before fromDate",
+                    "value": {
+                      "error": "toDate must not be before fromDate"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -11668,6 +11790,12 @@
                 "description": "Zero-based page index for pagination",
                 "minimum": 0,
                 "example": 0
+              },
+              "currency": {
+                "type": "string",
+                "description": "3-letter ISO currency code to return monetary values in (sales, avOrderValue, forecastTarget, adspendLimit, budgetTarget). Defaults to USD. Values for both the current and the prior period are converted at today's exchange rate, not the rate in effect during each period. This matches the app's cross-channel views.",
+                "pattern": "^[A-Za-z]{3}$",
+                "example": "GBP"
               }
             }
           }
@@ -11711,7 +11839,7 @@
                 },
                 "currency": {
                   "type": "string",
-                  "description": "Currency code (e.g., USD)"
+                  "description": "Currency code the monetary values are returned in: the requested currency, or USD by default"
                 },
                 "salesSplit": {
                   "type": "number",
@@ -15288,6 +15416,96 @@
           "pagination",
           "meta"
         ]
+      },
+      "PurchaseOrderLineItem": {
+        "type": "object",
+        "description": "One SKU (line item) on a purchase order.",
+        "properties": {
+          "title": { "type": "string" },
+          "imageUrl": { "type": "string" },
+          "isFulfilledByAmazon": { "type": "boolean" },
+          "linkUrl": { "type": "string" },
+          "asin": { "type": "string" },
+          "vpi": { "type": "string", "description": "Vendor product identifier" },
+          "submittedUnits": { "type": "integer" },
+          "quantity": { "type": "integer", "description": "Units (accepted)" },
+          "cancelledUnits": { "type": "integer" },
+          "rejectedUnits": { "type": "integer", "description": "Only returned when available." },
+          "receivedUnits": { "type": "integer" },
+          "listPrice": { "type": "number", "description": "Rounded to 2 decimal places." },
+          "netCost": { "type": "number", "description": "Rounded to 2 decimal places." },
+          "poValue": {
+            "type": "number",
+            "description": "Rounded to 2 decimal places. 0 when isCancelled is true."
+          },
+          "isCancelled": {
+            "type": "boolean",
+            "description": "True when this line is cancelled, which is why poValue is 0 while units are still shown. Only returned when available."
+          }
+        }
+      },
+      "PurchaseOrder": {
+        "type": "object",
+        "description": "One purchase order with its line items nested under unitDetails.",
+        "properties": {
+          "dateReceived": { "type": "string", "format": "date-time" },
+          "shipBy": { "type": "string", "format": "date-time" },
+          "handOffStart": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Vendor Central hand-off start (FBA only)"
+          },
+          "deliverBy": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Vendor Central hand-off end (FBA only)"
+          },
+          "purchaseOrder": { "type": "string", "description": "Purchase order number" },
+          "submittedUnits": { "type": "integer" },
+          "units": { "type": "integer", "description": "Units (accepted)" },
+          "cancelledUnits": { "type": "integer" },
+          "rejectedUnits": { "type": "integer" },
+          "receivedUnits": { "type": "integer" },
+          "confirmationRate": { "type": "number", "description": "Percentage" },
+          "receiptRate": { "type": "number", "description": "Percentage" },
+          "uniqueSkus": { "type": "integer" },
+          "cases": { "type": "integer", "description": "Only returned when available." },
+          "isCancelled": {
+            "type": "boolean",
+            "description": "True when the purchase order is cancelled. Only returned when available."
+          },
+          "poValue": { "type": "number", "description": "Rounded to 2 decimal places." },
+          "currency": {
+            "type": "string",
+            "description": "Currency of poValue and the line item prices"
+          },
+          "status": { "type": "string", "example": "ACKNOWLEDGED" },
+          "fulfillmentChannel": { "type": "string", "example": "AMAZON" },
+          "unitDetails": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PurchaseOrderLineItem" }
+          }
+        }
+      },
+      "GetPurchaseOrdersResponse": {
+        "type": "object",
+        "properties": {
+          "data": { "type": "array", "items": { "$ref": "#/components/schemas/PurchaseOrder" } },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "pageIndex": { "type": "integer", "description": "Zero-based page index" },
+              "pageSize": {
+                "type": "integer",
+                "description": "Number of purchase orders per page"
+              },
+              "count": {
+                "type": "integer",
+                "description": "Total purchase orders matching the filter"
+              }
+            }
+          }
+        }
       }
     },
     "securitySchemes": {
