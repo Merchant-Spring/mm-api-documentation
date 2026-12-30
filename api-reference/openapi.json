@@ -955,7 +955,7 @@
       "get": {
         "tags": ["vendor"],
         "summary": "Retrieve all vendor fields against an ASIN",
-        "description": "Vendor only. Returns one wide row per ASIN combining every data point we hold for the product: catalogue, ordered revenue, shipped revenue (sourcing and manufacturing), inventory health, purchase orders, product profit, sourcing share and advertising. Supply asin to fetch a single product, or omit it to page through the full master list (products with sales activity in the window). The date range must not exceed 30 days. Page size defaults to 20 and is capped at 50 (rows are wide). Uses zero-based page indexing.",
+        "description": "Vendor only. Returns one wide row per ASIN combining every data point we hold for the product: catalogue, ordered revenue, shipped revenue (sourcing and manufacturing), inventory health, purchase orders, product profit, sourcing share and advertising. Supply asin to fetch a single product, or omit it to page through the full master list (products with sales activity in the window, or all active catalogue products as well when includeNoSales is true). The date range must not exceed 12 months in the request timezone. Page size defaults to 20 and is capped at 50 (rows are wide). Uses zero-based page indexing.",
         "operationId": "getAsinDetails",
         "parameters": [
           {
@@ -988,7 +988,7 @@
           {
             "name": "toDate",
             "in": "query",
-            "description": "End of date range as unix epoch seconds. The range must not exceed 30 days.",
+            "description": "End of date range as unix epoch seconds. The range must not exceed 12 months in the request timezone.",
             "required": true,
             "schema": {
               "type": "integer"
@@ -1010,6 +1010,16 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "includeNoSales",
+            "in": "query",
+            "description": "Whether products with no sales activity in the window should be included. Their sales metrics are returned as 0.",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           },
           {
@@ -1111,10 +1121,10 @@
                     }
                   },
                   "dateRangeTooLong": {
-                    "summary": "Window exceeds the 30-day maximum",
+                    "summary": "Window exceeds the 12-month maximum",
                     "value": {
                       "status": "error",
-                      "error": "toDate and fromDate must be no greater than 30 days apart"
+                      "error": "Date range must not exceed 12 months"
                     }
                   }
                 }
