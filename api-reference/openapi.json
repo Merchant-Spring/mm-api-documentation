@@ -1398,6 +1398,91 @@
         ]
       }
     },
+    "/orders/ebay": {
+      "post": {
+        "tags": [
+          "order"
+        ],
+        "summary": "Retrieve a list of orders for an eBay channel (Requires Enterprise plan)",
+        "description": "Retrieve a list of orders for an eBay channel that match the specified filter criteria. History covers about 80 days before the store was connected. \n\n**NOTE: This endpoint is only available to users on the Enterprise plan.**",
+        "operationId": "getEbayOrders",
+        "requestBody": {
+          "description": "Filter criteria",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetEbayOrdersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetEbayOrdersResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "missingParam": {
+                    "summary": "A required body field is missing",
+                    "value": {
+                      "status": "error",
+                      "error": "channelId is required"
+                    }
+                  },
+                  "invalidParams": {
+                    "summary": "Body fields fail validation (all problems are listed)",
+                    "value": {
+                      "status": "error",
+                      "error": "pageSize must be at most 100, fromDate must be a Unix epoch timestamp in seconds"
+                    }
+                  },
+                  "invalidChannel": {
+                    "summary": "channelId / merchantId not found or not accessible",
+                    "value": {
+                      "status": "error",
+                      "error": "Invalid channelId / merchantId"
+                    }
+                  },
+                  "notEbayChannel": {
+                    "summary": "Channel exists but is not an eBay store",
+                    "value": {
+                      "status": "error",
+                      "error": "Invalid channelId / merchantId: Only ebay stores are supported for this endpoint"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
     "/reports/create/salesByProduct": {
       "post": {
         "tags": ["report"],
@@ -9199,6 +9284,389 @@
           },
           "hasAdvertisingConnected": {
             "type": "boolean"
+          }
+        }
+      },
+      "GetEbayOrdersRequest": {
+        "type": "object",
+        "required": [
+          "channelId",
+          "merchantId"
+        ],
+        "properties": {
+          "channelId": {
+            "type": "string",
+            "description": "The channel ID, as returned by the channels endpoint"
+          },
+          "merchantId": {
+            "type": "string",
+            "description": "The channel's merchant ID, as returned by the channels endpoint"
+          },
+          "dateField": {
+            "type": "string",
+            "enum": [
+              "createdAt",
+              "updatedAt"
+            ],
+            "description": "(Optional) The field to which fromDate and toDate filter are applied - either 'createdAt' (the order's creationDate) or 'updatedAt' (the order's lastModifiedDate)"
+          },
+          "fromDate": {
+            "type": "number",
+            "example": "1609459200",
+            "description": "(Optional) Unix epoch time (seconds) representing the start of the reporting period"
+          },
+          "toDate": {
+            "type": "number",
+            "example": "1612137600",
+            "description": "(Optional) Unix epoch time (seconds) representing the end of the reporting period"
+          },
+          "orderId": {
+            "type": "string",
+            "description": "(Optional) The eBay order ID to filter by"
+          },
+          "key": {
+            "type": "string",
+            "description": "(Optional) The key used for pagination - pass meta.key from the previous response to get the next page"
+          },
+          "pageSize": {
+            "type": "number",
+            "example": "50",
+            "description": "(Optional) The number of results to return per page (Default 10, Max 100)"
+          }
+        }
+      },
+      "GetEbayOrdersResponse": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "nullable": true,
+                "description": "Pass as key to get the next page. null when there are no more orders."
+              }
+            }
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EbayOrder"
+            }
+          }
+        },
+        "example": {
+          "meta": {
+            "key": "12-34567-89012"
+          },
+          "data": [
+            {
+              "_id": "12-34567-89012",
+              "orderId": "12-34567-89012",
+              "legacyOrderId": "123456789012-1234567890012",
+              "creationDate": "2026-11-02T03:14:15.000Z",
+              "lastModifiedDate": "2026-11-04T08:00:00.000Z",
+              "CreatedDate": "2026-11-02T03:14:15.000Z",
+              "UpdatedDate": "2026-11-04T08:00:00.000Z",
+              "orderFulfillmentStatus": "FULFILLED",
+              "orderPaymentStatus": "PAID",
+              "sellerId": "example_seller",
+              "buyer": {
+                "taxAddress": {
+                  "city": "Melbourne",
+                  "stateOrProvince": "VIC",
+                  "postalCode": "3000",
+                  "countryCode": "AU"
+                }
+              },
+              "pricingSummary": {
+                "priceSubtotal": {
+                  "value": "45.00",
+                  "currency": "AUD"
+                },
+                "deliveryCost": {
+                  "value": "9.95",
+                  "currency": "AUD"
+                },
+                "total": {
+                  "value": "54.95",
+                  "currency": "AUD"
+                }
+              },
+              "cancelStatus": {
+                "cancelState": "NONE_REQUESTED",
+                "cancelRequests": []
+              },
+              "paymentSummary": {
+                "totalDueSeller": {
+                  "value": "54.95",
+                  "currency": "AUD"
+                },
+                "payments": [
+                  {
+                    "paymentMethod": "EBAY",
+                    "paymentReferenceId": "ABC123",
+                    "paymentDate": "2026-11-02T03:14:20.000Z",
+                    "amount": {
+                      "value": "54.95",
+                      "currency": "AUD"
+                    },
+                    "paymentStatus": "PAID"
+                  }
+                ],
+                "refunds": []
+              },
+              "fulfillmentStartInstructions": [
+                {
+                  "fulfillmentInstructionsType": "SHIP_TO",
+                  "minEstimatedDeliveryDate": "2026-11-05T13:00:00.000Z",
+                  "maxEstimatedDeliveryDate": "2026-11-09T13:00:00.000Z",
+                  "ebaySupportedFulfillment": false,
+                  "shippingStep": {
+                    "shippingCarrierCode": "AustraliaPost",
+                    "shippingServiceCode": "AU_Regular",
+                    "shipTo": {
+                      "contactAddress": {
+                        "city": "Melbourne",
+                        "stateOrProvince": "VIC",
+                        "postalCode": "3000",
+                        "countryCode": "AU"
+                      }
+                    }
+                  }
+                }
+              ],
+              "fulfillmentHrefs": [],
+              "lineItems": [
+                {
+                  "lineItemId": "10012345678901",
+                  "legacyItemId": "334455667788",
+                  "sku": "SKU-RED-M",
+                  "title": "Example product",
+                  "quantity": 1,
+                  "lineItemCost": {
+                    "value": "45.00",
+                    "currency": "AUD"
+                  },
+                  "total": {
+                    "value": "54.95",
+                    "currency": "AUD"
+                  },
+                  "lineItemFulfillmentStatus": "FULFILLED",
+                  "listingMarketplaceId": "EBAY_AU",
+                  "purchaseMarketplaceId": "EBAY_AU",
+                  "soldFormat": "FIXED_PRICE"
+                }
+              ],
+              "salesRecordReference": "1001",
+              "totalFeeBasisAmount": {
+                "value": "54.95",
+                "currency": "AUD"
+              },
+              "totalMarketplaceFee": {
+                "value": "7.14",
+                "currency": "AUD"
+              }
+            }
+          ]
+        }
+      },
+      "EbayOrder": {
+        "type": "object",
+        "description": "An eBay order in the eBay Fulfillment API format.",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "description": "The eBay order ID. Also used as the pagination key."
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "legacyOrderId": {
+            "type": "string"
+          },
+          "creationDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastModifiedDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "CreatedDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "creationDate as a date. Filtered by dateField 'createdAt'."
+          },
+          "UpdatedDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "lastModifiedDate as a date. Filtered by dateField 'updatedAt'."
+          },
+          "orderFulfillmentStatus": {
+            "type": "string",
+            "enum": [
+              "FULFILLED",
+              "IN_PROGRESS",
+              "NOT_STARTED"
+            ]
+          },
+          "orderPaymentStatus": {
+            "type": "string",
+            "enum": [
+              "FAILED",
+              "FULLY_REFUNDED",
+              "PAID",
+              "PARTIALLY_REFUNDED",
+              "PENDING"
+            ]
+          },
+          "sellerId": {
+            "type": "string"
+          },
+          "buyer": {
+            "type": "object",
+            "description": "PII is not included.",
+            "properties": {
+              "taxAddress": {
+                "$ref": "#/components/schemas/EbayOrderLocation"
+              }
+            }
+          },
+          "pricingSummary": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/EbayAmount"
+            }
+          },
+          "cancelStatus": {
+            "type": "object"
+          },
+          "paymentSummary": {
+            "type": "object",
+            "properties": {
+              "totalDueSeller": {
+                "$ref": "#/components/schemas/EbayAmount"
+              },
+              "payments": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "refunds": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "fulfillmentStartInstructions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fulfillmentInstructionsType": {
+                  "type": "string"
+                },
+                "minEstimatedDeliveryDate": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "maxEstimatedDeliveryDate": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "ebaySupportedFulfillment": {
+                  "type": "boolean"
+                },
+                "shippingStep": {
+                  "type": "object",
+                  "properties": {
+                    "shippingCarrierCode": {
+                      "type": "string"
+                    },
+                    "shippingServiceCode": {
+                      "type": "string"
+                    },
+                    "shipTo": {
+                      "type": "object",
+                      "description": "PII is not included.",
+                      "properties": {
+                        "contactAddress": {
+                          "$ref": "#/components/schemas/EbayOrderLocation"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "fulfillmentHrefs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lineItems": {
+            "type": "array",
+            "description": "The order's line items, as returned by eBay (gift details are not included).",
+            "items": {
+              "type": "object"
+            }
+          },
+          "salesRecordReference": {
+            "type": "string"
+          },
+          "totalFeeBasisAmount": {
+            "$ref": "#/components/schemas/EbayAmount"
+          },
+          "totalMarketplaceFee": {
+            "$ref": "#/components/schemas/EbayAmount"
+          },
+          "ebayCollectAndRemitTax": {
+            "type": "boolean"
+          },
+          "program": {
+            "type": "object"
+          }
+        }
+      },
+      "EbayOrderLocation": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "stateOrProvince": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "countryCode": {
+            "type": "string"
+          }
+        }
+      },
+      "EbayAmount": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "example": "54.95",
+            "description": "Decimal amount as a string."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "convertedFromValue": {
+            "type": "string"
+          },
+          "convertedFromCurrency": {
+            "type": "string"
           }
         }
       },
